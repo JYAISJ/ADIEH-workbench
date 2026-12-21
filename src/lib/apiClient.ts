@@ -1,4 +1,5 @@
 import type { ApiQuality, ApiSettings } from './settings'
+import { optimizeReferenceDataUrl } from './imageOptimize.ts'
 
 const PROXY_PATH = '/api-proxy'
 
@@ -374,10 +375,11 @@ async function generateOpenAICompatible(
       form.append('size', sizeStr)
       form.append('quality', quality)
       form.append('n', '1')
-      for (let i = 0; i < refs.length; i++) {
-        const blob = await dataUrlToBlob(refs[i])
-        form.append('image', blob, `reference-${i + 1}.png`)
-      }
+      const refBlobs = await Promise.all(refs.map((ref) => dataUrlToBlob(ref)))
+      refBlobs.forEach((blob, i) => {
+        const ext = blob.type === 'image/jpeg' ? 'jpg' : blob.type === 'image/webp' ? 'webp' : 'png'
+        form.append('image', blob, `reference-${i + 1}.${ext}`)
+      })
       res = await apiFetch('/images/edits', settings, {
         method: 'POST',
         body: form,
@@ -675,12 +677,17 @@ export async function generateImageViaApi(
   if (!prompt) throw new Error('请先填写提示词')
 
   const model = settings.model || 'gpt-image-1'
+  // 参考图可能是用户上传的 4K 原图。送进模型前压到 1280 长边，减少上传和模型侧处理时间。
+  const refs =
+    options.refs.length > 0
+      ? await Promise.all(options.refs.map((ref) => optimizeReferenceDataUrl(ref)))
+      : []
 
   if (isGeminiNative(base)) {
-    return generateGeminiNative(settings, base, model, prompt, options.refs, options.signal)
+    return generateGeminiNative(settings, base, model, prompt, refs, options.signal)
   }
   if (isArkBase(base) || isArkModel(model)) {
-    return generateArkImage(settings, model, prompt, options.refs, options.signal)
+    return generateArkImage(settings, model, prompt, refs, options.signal)
   }
-  return generateOpenAICompatible(settings, base, model, prompt, options.refs, options.signal)
+  return generateOpenAICompatible(settings, base, model, prompt, refs, options.signal)
 }

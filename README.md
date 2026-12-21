@@ -2,6 +2,8 @@
 
 Lovart 极简风格的无限画布 AI 图像工作台，基于 **Vite + React + TypeScript + tldraw + Tailwind CSS**。
 
+> **Mac / Windows 使用与迁移说明：[使用说明.md](使用说明.md)**。Windows 与 Mac 共用同一套代码，只是启动脚本不同。
+
 已具备的完整能力：
 
 - 全屏无限画布：滚轮缩放、空格拖拽平移、框选/多选、撤销重做（Ctrl/Cmd+Z，右下角也有撤销/重做按钮）
@@ -13,6 +15,8 @@ Lovart 极简风格的无限画布 AI 图像工作台，基于 **Vite + React + 
 - 生成同款：AI 生成图片的顶部操作条新增「生成同款」，回填提示词与参考图缩略图，可继续上传/增删/替换参考图并一键再次生成
 - 项目库：左上角图层开关旁新增项目库图标；支持保存当前画布快照（缩略图 + 名称 + 更新时间存 IndexedDB）、新建项目、切换加载、重命名、删除；localStorage 只保存当前项目 ID
 - 下载修复：单图下载先拿 Blob，再创建临时 ObjectURL 触发下载并延迟释放；外链跨域依次尝试直连、本地代理与 Canvas，失败会明确提示
+- 生图速度优化：参考图送模型前自动压到 1280px 长边（保留格式与透明），代理响应改为流式转发，OpenAI 兼容参考图上传与生成结果解码均改为并行；4K/超清模型自身推理仍会比 1K 慢
+- Windows 支持：提供 `Setup-Windows.cmd` 一键部署、`ADIEH工作台.cmd` 启动器及桌面快捷方式；Mac 使用 `Setup-Mac.command` / `scripts/setup-macos.sh`
 - 模型过滤：`/models` 默认只保留生图模型（Seedream / gpt-image / dall-e / flux / sd / sdxl / nano-banana / imagen / recraft / ideogram / wan / qwen-image 等），过滤对话、Embedding、TTS/ASR、Rerank、Moderation；可打开「显示全部模型」
 - 矩阵自动排序编组：近似正方形排列 + 间距/列数微调 + 自动编组 + 取消编组
 - 右上角直出式背景色盘：可拖动拾色 + Hex + 快捷色块，实时生效并持久化到 localStorage
@@ -24,6 +28,13 @@ Lovart 极简风格的无限画布 AI 图像工作台，基于 **Vite + React + 
 - iOS 27 液态玻璃材质 + framer-motion layoutId 弹簧高亮滑动、图形工具折叠菜单
 
 ## 运行
+
+### 一键部署（推荐）
+
+- **Mac**：双击 `Setup-Mac.command`，或在项目根目录执行 `bash scripts/setup-macos.sh`。脚本会检查 Node.js、安装依赖、补齐抠图模型，并生成当前路径可用的 `ADIEH工作台.app`（可用时复制一份到桌面）。
+- **Windows**：双击 `Setup-Windows.cmd`。脚本会检查/尝试安装 Node.js、安装依赖、补齐模型，并创建桌面快捷方式「ADIEH工作台」。
+
+### 手动启动
 
 ```bash
 pnpm install
@@ -37,8 +48,9 @@ pnpm run verify:imgly  # 校验 public/imgly 自托管资源（需 dev 已启动
 pnpm run download:imgly # 重新下载抠图模型资源（已内置在 public/imgly）
 ```
 
-> 依赖安装使用 pnpm；也可用 npm / yarn 等价命令。
-> 双击启动器：项目根目录的 `ADIEH工作台.app` 会自动启动本地 Vite 服务（若未运行）并打开 `http://localhost:5173/`。可以把它拖到桌面或程序坞，双击即可进入工作台。
+> 需要 Node.js 20.19+ 或 22.12+；依赖使用 pnpm（也可用 npx pnpm）。Mac 启动器：`ADIEH工作台.app`；Windows 启动器：`ADIEH工作台.cmd`。启动器都会在 5173 未启动时自动启动 Vite 并打开浏览器。
+>
+> 注意：仓库里的 `ADIEH工作台.app` 是当前 Mac 路径下的启动器。换一台 Mac 后请运行 `bash scripts/setup-macos.sh` 重新生成，不要直接把旧 `.app` 拷走使用。
 
 
 ## 技术栈版本

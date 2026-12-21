@@ -201,8 +201,8 @@ class AiJobManager {
     const editor = this.editor
     if (!job || !editor) throw new Error('任务状态丢失或编辑器未就绪')
 
-    const dataUrl = await blobToDataUrl(blob)
-    const loaded = await loadImageFromBlob(blob)
+    // 结果转 data URL 与解码尺寸并行，减少大图生成后的本地等待。
+    const [dataUrl, loaded] = await Promise.all([blobToDataUrl(blob), loadImageFromBlob(blob)])
     const naturalW = loaded.width
     const naturalH = loaded.height
     loaded.cleanup()

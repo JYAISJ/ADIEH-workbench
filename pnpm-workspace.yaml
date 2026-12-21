@@ -1,0 +1,5 @@
+# pnpm 11 build-script approvals. Without this, `pnpm install` exits with
+# ERR_PNPM_IGNORED_BUILDS for esbuild/protobufjs on a fresh computer.
+allowBuilds:
+  esbuild: true
+  protobufjs: true

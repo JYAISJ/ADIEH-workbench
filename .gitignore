@@ -17,3 +17,7 @@ pnpm-debug.log*
 .pnpm-store
 .env
 .env.*
+.runtime
+Thumbs.db
+desktop.ini
+*.lnk

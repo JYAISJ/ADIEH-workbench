@@ -52,6 +52,13 @@ const server = http.createServer((req, res) => {
       return
     }
 
+    if (url.startsWith('/v3/stream')) {
+      res.writeHead(200, { 'content-type': 'text/plain' })
+      res.write('first-')
+      setTimeout(() => res.end('second'), 600)
+      return
+    }
+
     res.writeHead(404, { 'content-type': 'text/plain' })
     res.end('not found')
   })
@@ -112,6 +119,27 @@ try {
   const j4 = await r4.json()
   assert.match(j4.error.message, /x-proxy-target/)
   ok('缺少 x-proxy-target 返回 400 与明确原因')
+
+  // 5. 上游分块响应必须边收边转发，不能等完整 body
+  const started = Date.now()
+  const r5 = await fetch(`${DEV}/api-proxy/stream`, {
+    headers: { 'x-proxy-target': target },
+  })
+  assert.equal(r5.status, 200)
+  const reader = r5.body.getReader()
+  let firstChunkAt = null
+  let all = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (firstChunkAt === null) firstChunkAt = Date.now() - started
+    all += new TextDecoder().decode(value)
+  }
+  const total = Date.now() - started
+  assert.equal(all, 'first-second')
+  assert.ok(firstChunkAt !== null && firstChunkAt < 400, `首块被缓冲到 ${firstChunkAt}ms`)
+  assert.ok(total >= 500, `响应总耗时过短：${total}ms`)
+  ok('大响应流式转发：首块提前到达，不缓存整个响应')
 
   console.log(`\n全部通过：${passed} 组`)
 } finally {

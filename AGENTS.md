@@ -5,8 +5,9 @@
 - 路径：`/Users/junyaoxu/Public/JYAI`
 - 技术栈：Vite + React 19 + TypeScript + tldraw 5.7 + Tailwind CSS v4 + framer-motion。
 - 它是浏览器 Web 应用，不是 macOS 原生应用；代码可在 macOS / Windows / Linux 的现代浏览器运行。
-- 显示名称为 **ADIEH工作台**。项目目录仍叫 `JYAI`，启动器和脚本内使用这个绝对路径。
-- 桌面/项目根目录的 `ADIEH工作台.app` 是 macOS 双击启动器：自动启动本地 Vite 服务并打开 `http://localhost:5173/`。
+- 显示名称为 **ADIEH工作台**。项目目录仍叫 `JYAI`；当前 Mac 的 `ADIEH工作台.app` / `scripts/open-workbench.applescript` 保留当前项目绝对路径，其他启动/部署脚本按自身位置定位项目。
+- macOS 双击启动器为 `ADIEH工作台.app`，Windows 为 `ADIEH工作台.cmd`；都会在 5173 未启动时启动 Vite 并打开 `http://localhost:5173/`。
+- 新手/迁移说明见仓库根目录 `使用说明.md`。
 
 ## 运行与验证
 
@@ -37,6 +38,7 @@
   ```
 
 - pnpm 位于 `/Users/junyaoxu/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/pnpm/bin/pnpm.cjs`。
+- `pnpm-workspace.yaml` 用 pnpm 11 的 `allowBuilds` 允许 `esbuild`/`protobufjs` 安装脚本；去掉它会让新电脑 `pnpm install` 以 `ERR_PNPM_IGNORED_BUILDS` 失败。
 
 ## 数据与存储（重要）
 
@@ -54,6 +56,8 @@
 - 调色：WebGL 优先，失败回退 Canvas 2D 256 级 LUT；PS 曲线（RGB + R/G/B）。
 - AI 生成：全局任务管理器 `src/lib/aiJobs.ts`，后台存续、可取消、完成 toast；取消倒计时，改为持续“图片生成中”。
 - AI 生成请求：Ark 强制 `stream:false`；客户端与 Vite 代理都会识别 SSE 流式响应并给出明确错误，避免长时间卡住。
+- 生图速度优化：`src/lib/imageOptimize.ts` 在送模型前把超大参考图压到 1280px 长边（保留格式与透明）；Vite 代理改为流式转发；OpenAI 兼容参考图上传和生成结果解码并行化。
+- Windows 适配：`Setup-Windows.cmd` + `scripts/setup-windows.ps1` 一键部署，`ADIEH工作台.cmd` + `scripts/open-workbench.ps1` 启动；安装/启动脚本都用 PowerShell，需 Node.js 20.19+ 或 22.12+。
 - 下载：Blob → ObjectURL → `<a download>` → 延迟 revoke；跨域图片先 fetch/proxy/canvas。
 - 模型过滤：默认只显示生图模型，可打开“显示全部模型”。
 - 项目库：IndexedDB 快照/缩略图/名称/时间；新建、切换、重命名、删除。
@@ -74,16 +78,21 @@
 
 ## 启动器
 
-- `scripts/open-workbench.sh`：如果 5173 没有服务则用 `.tooling/node` 启动 Vite，等待就绪后 `open http://localhost:5173/`。
-- `scripts/open-workbench.applescript`：AppleScript 外壳，编译成 `ADIEH工作台.app`。
-- 启动器使用绝对路径 `/Users/junyaoxu/Public/JYAI`；如果移动项目目录，必须同时改脚本和重新编译 app。
+- `scripts/open-workbench.sh`：路径改为相对脚本自身位置；如果 5173 没有服务则优先用 `.tooling/node`、否则用系统/DSH Node 启动 Vite，等待就绪后 `open http://localhost:5173/`。
+- `scripts/open-workbench.ps1` + 根目录 `ADIEH工作台.cmd`：Windows 对应实现。
+- `scripts/open-workbench.applescript`：AppleScript 外壳，当前 `ADIEH工作台.app` 由它编译并指向当前项目路径。
+- `Setup-Mac.command` / `scripts/setup-macos.sh`：Mac 一键部署，安装依赖、补齐模型、用当前路径重新编译 app，并刷新桌面启动器。
+- `Setup-Windows.cmd` / `scripts/setup-windows.ps1`：Windows 一键部署，安装依赖、补齐模型、创建桌面快捷方式。
+- `ADIEH工作台.app` 和 `scripts/open-workbench.applescript` 里的路径是当前 Mac 路径；换 Mac 或移动目录后重新运行 `bash scripts/setup-macos.sh`，不要直接搬旧 app。
 
 ## 交接时仍需注意的开放问题
 
 - 真实 Ark / 其他生图 API 的端到端生成尚未由我这边使用用户 Key 验证；mock 验证了成功、500 失败、SSE 失败和关闭面板后继续生成。如仍卡住，先看页面红色错误、Base URL、模型名、分辨率。
 - 手机端（iPhone/iPad）仅能浏览器访问，UI 未做移动端适配。
 - 云端账号/同步尚未实现。
-- 当前 `ADIEH工作台.app` 无法由自动化直接写到桌面（系统权限）；用户可将它拖到桌面，或直接在项目根目录双击。
+- `ADIEH工作台.app` 由 setup 脚本用 osacompile 生成；若桌面写入被系统拒绝，可从项目根目录手动拖。Windows 的桌面快捷方式由 setup 脚本创建。
+- 需要 Node.js 20.19+ 或 22.12+；setup 脚本在 Mac 会尝试 Homebrew/DSH Node，在 Windows 会尝试 winget，但无网络/无包管理器时需手动安装。
+- Windows 的 `.cmd` / `.ps1` 脚本已在 macOS 上完成静态检查，但尚未在真实 Windows 上执行验证；首次使用如遇路径/权限问题，优先看 PowerShell 报错。
 
 ## Git / GitHub
 

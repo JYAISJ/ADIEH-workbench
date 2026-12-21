@@ -1,6 +1,8 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 
 const API_PROXY_PREFIX = '/api-proxy'
 
@@ -127,19 +129,28 @@ function apiProxyPlugin(): Plugin {
           if (SKIP_RESPONSE_HEADERS.has(key.toLowerCase())) return
           res.setHeader(key, value)
         })
-        res.end(new Uint8Array(await upstream.arrayBuffer()))
+        // 流式转发响应，避免把 4K Base64 全量缓存在 Node 内存里才开始发送。
+        if (!upstream.body) {
+          res.end()
+          return
+        }
+        await pipeline(Readable.fromWeb(upstream.body as any), res)
       } catch (err) {
+        if (res.writableEnded || res.destroyed) return
         if (!res.headersSent) {
           res.statusCode = 502
           res.setHeader('content-type', 'application/json')
+          res.end(
+            JSON.stringify({
+              error: {
+                message: `本地代理转发失败：${err instanceof Error ? err.message : String(err)}`,
+              },
+            })
+          )
+        } else {
+          // 已经向浏览器发送过响应头，不能再拼 JSON，直接结束即可。
+          res.end()
         }
-        res.end(
-          JSON.stringify({
-            error: {
-              message: `本地代理转发失败：${err instanceof Error ? err.message : String(err)}`,
-            },
-          })
-        )
       }
     })()
   }
