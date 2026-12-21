@@ -83,3 +83,10 @@
 - 手机端（iPhone/iPad）仅能浏览器访问，UI 未做移动端适配。
 - 云端账号/同步尚未实现。
 - 当前 `ADIEH工作台.app` 无法由自动化直接写到桌面（系统权限）；用户可将它拖到桌面，或直接在项目根目录双击。
+
+## Git / GitHub
+
+- 仓库：`origin` = `https://github.com/JYAISJ/ADIEH-workbench.git`（私有，默认分支 `main`）。
+- 首次上传包含源码和 `public/imgly` 95MB 自托管模型；`node_modules`、`.tooling`、`.pnpm-store`、`dist`、`.tmp` 已忽略。
+- 不要提交 API Key、`.env` 或本地 localStorage 导出。**不要把 token 写进代码或 remote URL。**
+- 上传时使用过 GitHub 设备码登录；后续推送如无凭据，重新用 `gh auth login` 或 GitHub 设备授权，不要复用/打印旧 token。
