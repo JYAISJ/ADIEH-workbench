@@ -1,0 +1,38 @@
+{
+  "name": "jyai-canvas",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test:api": "node --experimental-strip-types scripts/test-api.mts",
+    "test:libs": "node --experimental-strip-types scripts/test-libs.mts",
+    "test:proxy": "node scripts/test-proxy.mjs",
+    "download:imgly": "node scripts/download-imgly.mjs",
+    "verify:imgly": "node scripts/verify-imgly.mjs"
+  },
+  "dependencies": {
+    "@imgly/background-removal": "1.7.0",
+    "@tldraw/state": "5.7.0",
+    "@tldraw/state-react": "5.7.0",
+    "@tldraw/tlschema": "5.7.0",
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.94.0",
+    "onnxruntime-web": "1.21.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tldraw": "^5.7.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8"
+  }
+}
