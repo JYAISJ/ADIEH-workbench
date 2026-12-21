@@ -1,5 +1,5 @@
 import { removeBackground } from '@imgly/background-removal'
-import { AssetRecordType, Editor, TLImageShape } from 'tldraw'
+import { AssetRecordType, Editor, TLImageShape, createShapeId, type TLShapeId } from 'tldraw'
 import { getShapeLabel } from './canvas'
 import { fetchImageBlobFromUrl } from './imageFetch'
 
@@ -78,14 +78,14 @@ export async function getShapeImageBlob(editor: Editor, shape: TLImageShape): Pr
   throw lastError instanceof Error ? lastError : new Error('无法读取图片资源')
 }
 
-/** 用新图（透明底 PNG）替换画布上当前选中的图片，包在单次可撤销批次中（Ctrl/Cmd+Z 可撤销）。 */
-export async function replaceShapeImage(
+/** 把透明底 PNG 结果作为新图片插入原图右侧，原图保持不变（可撤销新增）。 */
+export async function insertCutoutShape(
   editor: Editor,
   shape: TLImageShape,
   blob: Blob,
   suffix: string
-): Promise<void> {
-  // 等待抠图期间用户可能改过颜色/替换过资源，这里重新取最新 shape
+): Promise<TLShapeId> {
+  // 等待抠图期间用户可能改过颜色/删除/移动过图片，重新取最新 shape
   const current = editor.getShape(shape.id)
   if (!current || current.type !== 'image') throw new Error('图片已被删除，无法写入结果')
   const latest = current as TLImageShape
@@ -112,19 +112,33 @@ export async function replaceShapeImage(
     },
   })
 
-  // 抠图/替换后，之前基于旧图的调色记录不再成立，清掉 meta.colorAdj，避免后续调色把抠图结果覆盖
+  // 基于当前形状的页面边界把结果放在右侧，留出 24px 间距；原图保留。
+  const box = editor.getShapePageBounds(latest)
+  const x = box ? box.x + box.width + 24 : latest.x + latest.props.w + 24
+  const y = box ? box.y : latest.y
+
+  // 抠图/替换后，旧图的调色记录不再适用；隐藏标记也不应带到新图。
   const nextMeta = { ...latest.meta } as Record<string, unknown>
   delete nextMeta.colorAdj
+  delete nextMeta.hidden
+  const newShapeId = createShapeId()
 
   editor.run(() => {
     editor.createAssets([newAsset])
-    editor.updateShape({
-      id: latest.id,
+    editor.createShape({
+      id: newShapeId,
       type: 'image',
-      props: { ...latest.props, assetId: newAssetId, crop: null, flipX: false, flipY: false },
+      x,
+      y,
+      props: { assetId: newAssetId, w: latest.props.w, h: latest.props.h },
       meta: nextMeta as typeof latest.meta,
     })
   })
+  editor.select(newShapeId)
+  // 让原图和右侧的抠图一起进入视野，避免新图生成在屏幕外
+  const bothBounds = editor.getShapesPageBounds([latest.id, newShapeId])
+  if (bothBounds) editor.zoomToBounds(bothBounds, { animation: { duration: 220 } })
+  return newShapeId
 }
 
 /**
@@ -165,7 +179,7 @@ export async function removeBackgroundFromShape(
     throw new Error('本地抠图生成了空结果，请重试')
   }
 
-  await replaceShapeImage(editor, shape, result, '-去底')
+  await insertCutoutShape(editor, shape, result, '-去底')
   onProgress(100)
 }
 

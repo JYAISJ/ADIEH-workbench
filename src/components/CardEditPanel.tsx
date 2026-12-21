@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Editor, TLShapeId, useStateTracking } from 'tldraw'
 import {
+  Bookmark,
   Brush,
   Check,
   ChevronDown,
@@ -21,6 +22,7 @@ import { aiJobManager, useAiJobForShape } from '../lib/aiJobs'
 import { fetchModels } from '../lib/apiClient'
 import { normalizeAspect, parseAspect, ratioFromSize, sizeForAspect } from '../lib/aspect'
 import { filterImageModels } from '../lib/modelFilter'
+import { PROMPT_PRESETS } from '../lib/promptPresets'
 import {
   ApiQuality,
   ApiSettings,
@@ -65,6 +67,7 @@ export default function CardEditPanel({
   const [settings, setSettings] = useState<ApiSettings>(() => loadApiSettings())
   const [models, setModels] = useState<string[]>(() => loadModelList())
   const [ratioOpen, setRatioOpen] = useState(false)
+  const [presetOpen, setPresetOpen] = useState(false)
   const [modelOpen, setModelOpen] = useState(false)
   const [selectedRef, setSelectedRef] = useState<number | null>(null)
   const [customW, setCustomW] = useState('1')
@@ -76,6 +79,7 @@ export default function CardEditPanel({
   const fileRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
   const ratioRef = useRef<HTMLDivElement>(null)
+  const presetRef = useRef<HTMLDivElement>(null)
   const modelRef = useRef<HTMLDivElement>(null)
   const pendingAction = useRef<{ type: 'add' } | { type: 'replace'; index: number }>({ type: 'add' })
 
@@ -91,6 +95,7 @@ export default function CardEditPanel({
   // 点击空白 / Esc 关闭浮层与下拉
   useDismiss(!suspendDismiss, onClose, dialogRef)
   useDismiss(ratioOpen, () => setRatioOpen(false), ratioRef)
+  useDismiss(presetOpen, () => setPresetOpen(false), presetRef)
   useDismiss(modelOpen, () => setModelOpen(false), modelRef)
 
   // 模型列表默认只显示生图模型，可通过「显示全部模型」关闭过滤
@@ -437,12 +442,14 @@ export default function CardEditPanel({
 
       {/* 底部控制行：比例/分辨率 · 模型 · 生成 */}
       <div className="mt-2 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
         <div ref={ratioRef} className="relative">
           <button
             type="button"
             onClick={() => {
               setRatioOpen((v) => !v)
               setModelOpen(false)
+              setPresetOpen(false)
             }}
             className="flex h-9 items-center gap-1.5 rounded-full bg-white/8 px-3 text-xs text-white transition-colors hover:bg-white/14"
           >
@@ -522,6 +529,72 @@ export default function CardEditPanel({
           </AnimatePresence>
         </div>
 
+        <div ref={presetRef} className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setPresetOpen((v) => !v)
+              setRatioOpen(false)
+              setModelOpen(false)
+            }}
+            title="选择预制的提示词方案"
+            className="flex h-9 items-center gap-1.5 rounded-full bg-white/8 px-3 text-xs text-white transition-colors hover:bg-white/14"
+          >
+            <Bookmark className="h-3.5 w-3.5 opacity-70" />
+            预制方案
+            <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+          </button>
+
+          <AnimatePresence>
+            {presetOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 480, damping: 32 }}
+                className="glass-strong absolute bottom-full left-0 z-50 mb-2 w-80 rounded-2xl p-1.5"
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <div className="mb-1 flex items-center justify-between px-2.5 py-1.5 text-[11px] text-white/50">
+                  <span>预制方案</span>
+                  <span>{PROMPT_PRESETS.length} 个</span>
+                </div>
+                <div className="thin-scroll max-h-72 overflow-y-auto">
+                  {PROMPT_PRESETS.map((preset, index) => {
+                    const preview = preset.prompt
+                    return (
+                      <button
+                        key={`${preset.title}-${index}`}
+                        type="button"
+                        title={preset.prompt}
+                        onClick={() => {
+                          updatePrompt(preset.prompt)
+                          setPresetOpen(false)
+                          setGenError(null)
+                        }}
+                        className="flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white/10"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-xs font-medium text-white">
+                            {preset.title}
+                          </span>
+                          <span className="mt-0.5 line-clamp-2 block text-[10px] leading-relaxed text-white/40">
+                            {preview}
+                          </span>
+                        </span>
+                        {prompt === preset.prompt && (
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/70" />
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        </div>
+
         <div className="flex items-center gap-2">
           <div ref={modelRef} className="relative">
             <button
@@ -530,6 +603,7 @@ export default function CardEditPanel({
                 const next = !modelOpen
                 setModelOpen(next)
                 setRatioOpen(false)
+                setPresetOpen(false)
                 if (next) setModelQuery('')
                 if (next && models.length === 0 && !modelsLoading) {
                   const api = loadApiSettings()

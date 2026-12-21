@@ -49,7 +49,8 @@
 
 ## 已实现的主要能力
 
-- 抠图：`@imgly/background-removal`，自托管 `isnet_fp16` / onnxruntime WASM，模型约 95MB，位于 `public/imgly/`，不要删除。
+- 抠图：`@imgly/background-removal`，自托管 `isnet_fp16` / onnxruntime WASM，模型约 95MB，位于 `public/imgly/`，不要删除。抠图结果通过 `insertCutoutShape` 作为新图片生成在原图右侧，原图保留（不要再改回覆盖原图）。
+- 预制方案：`src/lib/promptPresets.ts` 保存 12 个提示词预设（来源用户上传的提示词文档，选项标题取每段前 4 个字），在创作面板底部选择后填入标题后的提示词正文。
 - 调色：WebGL 优先，失败回退 Canvas 2D 256 级 LUT；PS 曲线（RGB + R/G/B）。
 - AI 生成：全局任务管理器 `src/lib/aiJobs.ts`，后台存续、可取消、完成 toast；取消倒计时，改为持续“图片生成中”。
 - AI 生成请求：Ark 强制 `stream:false`；客户端与 Vite 代理都会识别 SSE 流式响应并给出明确错误，避免长时间卡住。

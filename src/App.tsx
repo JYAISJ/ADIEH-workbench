@@ -16,7 +16,7 @@ import TopLeftNav from './components/TopLeftNav'
 import ZoomControl from './components/ZoomControl'
 import { aiJobManager } from './lib/aiJobs'
 import { removeBackgroundViaApi } from './lib/apiClient'
-import { getShapeImageBlob, removeBackgroundFromShape, replaceShapeImage } from './lib/backgroundRemoval'
+import { getShapeImageBlob, insertCutoutShape, removeBackgroundFromShape } from './lib/backgroundRemoval'
 import { getShapeLabel } from './lib/canvas'
 import { isLightColor, loadApiSettings, loadBackground, saveBackground } from './lib/settings'
 import {
@@ -106,10 +106,10 @@ export default function App() {
           }
           const { blob } = await getShapeImageBlob(editor, shape as TLImageShape)
           const result = await removeBackgroundViaApi(settings, blob, getShapeLabel(editor, shape))
-          await replaceShapeImage(editor, shape as TLImageShape, result, '-去底')
+          await insertCutoutShape(editor, shape as TLImageShape, result, '-去底')
         }
         setRemovalError(null)
-        showToast('抠图完成，可用 Ctrl/Cmd + Z 撤销')
+        showToast('抠图完成，已在原图右侧生成，原图保留；可 Ctrl/Cmd + Z 撤销')
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
         console.error('抠图失败:', err)

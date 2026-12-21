@@ -15,6 +15,7 @@ import {
 import { parseAspect, ratioFromSize, sizeForAspect } from '../src/lib/aspect.ts'
 import { filterImageModels, isImageGenerationModel } from '../src/lib/modelFilter.ts'
 import { fetchImageBlobFromUrl } from '../src/lib/imageFetch.ts'
+import { PROMPT_PRESETS } from '../src/lib/promptPresets.ts'
 
 const PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP8z4AATEhsPBwAM9EBBzDn4UwAAAAASUVORK5CYII='
@@ -156,5 +157,12 @@ ok('fetchImageBlobFromUrl 可读取 data URL 并返回 Blob')
 // 9. ratioFromSize
 assert.equal(ratioFromSize(1600, 900), '16:9')
 ok('ratioFromSize 正确归一化')
+
+// 10. 预制方案标题
+assert.equal(PROMPT_PRESETS.length, 12)
+assert.equal(new Set(PROMPT_PRESETS.map((p) => p.title)).size, 12)
+assert.ok(PROMPT_PRESETS.every((p) => Array.from(p.title).length === 4))
+assert.ok(PROMPT_PRESETS.every((p) => p.prompt.length > 0 && !p.prompt.startsWith(p.title)))
+ok('预制方案：12 个，标题均为 4 字且唯一，提示词完整')
 
 console.log(`\n全部通过：${passed} 组`)
