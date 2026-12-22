@@ -2,6 +2,8 @@
 
 Lovart 极简风格的无限画布 AI 图像工作台，基于 **Vite + React + TypeScript + tldraw + Tailwind CSS**。
 
+> 仓库公开：<https://github.com/JYAISJ/ADIEH-workbench>。任何人可直接访问、下载、克隆、部署 Mac / Windows 版本。
+
 > **Mac / Windows 使用与迁移说明：[使用说明.md](使用说明.md)**。Windows 与 Mac 共用同一套代码，只是启动脚本不同。
 
 已具备的完整能力：
@@ -86,3 +88,13 @@ pnpm run download:imgly # 重新下载抠图模型资源（已内置在 public/i
 > 本仓库在受限沙箱中构建时，DSH 内置 Node 开启了 hardened runtime（未开 `disable-library-validation`），
 > 会拒绝加载 Rollup 等原生 `.node` 插件。仓库内提供了重签名的本地 Node 副本（`.tooling/node`，已被 gitignore）
 > 用于在此类环境中运行 dev/build；在普通本机（Homebrew / nvm 的 Node）上无需此副本，直接 `pnpm run dev` 即可。
+
+## 第三方许可提示
+
+本仓库公开是为了方便访问、下载和在本地部署。项目包含的第三方组件保留各自许可证：
+
+- **tldraw**：遵循 tldraw license；如需商业使用或去除水印，请先核对其许可证。
+- **@imgly/background-removal** 及 `public/imgly/` 中的本地抠图模型/WASM：遵循 @imgly 的许可证（包含 AGPL-3.0 相关条款），再分发或提供在线服务前请核对。
+- **onnxruntime-web、React、Vite** 等：遵循各自许可证。
+
+本仓库的公开不替代上述第三方许可证；商用、二次分发或在线服务前请自行确认合规。
